@@ -79,6 +79,8 @@ Everything in `output/` except `.gitkeep` is git-ignored.
 
 ## Architecture
 
+For the workflow this repo demonstrates, and how to apply it to new plugin skills, hooks and agents, open [docs/plugin-development-guide.html](docs/plugin-development-guide.html) in a browser.
+
 ```text
 User intent ─► agent.py agent ─► Claude Agent SDK ─► Claude Code runtime (local) ── active loop
                                      │                    │ plan → load skill → call tool → validate
