@@ -1,0 +1,27 @@
+# Generated scan and agent outputs (only .gitkeep is tracked)
+output/*
+!output/.gitkeep
+
+# Secrets: never commit a real env file
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Claude Code local-only settings
+.claude/settings.local.json
+
+# OS
+.DS_Store
