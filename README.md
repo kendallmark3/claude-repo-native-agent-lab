@@ -96,13 +96,18 @@ User intent ─► agent.py agent ─► Claude Agent SDK ─► Claude Code run
 | `CLAUDE.md` | project rules: minimum autonomy, repo-only, no network, evidence over assertion, stop conditions |
 | `.claude/skills/implementation` | procedure: run scan → read evidence → prioritized fixes |
 | `.claude/skills/validation` | procedure: tests → schema → report cross-check → secret grep → PASS/FAIL |
-| `.claude/agents/reviewer.md`, `researcher.md` | **definitions only**; a subagent context starts only if you explicitly ask |
+| `.claude/agents/reviewer.md`, `researcher.md` | **definitions only**. In interactive Claude Code a subagent starts only if you explicitly ask. In agent mode (`agent.py`) the guard blocks subagents entirely, even if asked |
 | `.claude/settings.json` | allows the two `agent.py` commands, denies `.env` reads, web tools, `curl`, `wget`, `rm`, `git push` |
 | `tools/readiness.py` | 6 checks; compiles Python with `compile()` but never executes it; bounded, symlink-safe walk |
 | `tools/redact.py` | masks API-key/password/token assignments, Bearer tokens, `sk-`/`ghp_`/`AKIA`/`xox` shapes |
 | `tools/guard.py` | the enforced tool policy for agent mode |
 
 Policy that matters is enforced in Python (redaction, file and command boundaries), not by a skill or prompt.
+
+**What the guard is and isn't.** It controls which Claude *tools* may run and with what inputs, before each
+call. It is not an operating-system sandbox: the approved commands run as your user with your file
+permissions, and nothing here isolates the process. For untrusted code, run the demo in a container or VM.
+The guard also blocks a search (Grep) whenever a real `.env` file could be in its results.
 
 ## Using the skills interactively in Claude Code
 
