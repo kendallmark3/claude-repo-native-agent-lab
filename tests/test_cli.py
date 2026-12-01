@@ -91,3 +91,49 @@ def test_guard_denies_everything_else():
     assert not allowed("WebFetch", {"url": "https://example.com"})
     assert not allowed("Agent", {"subagent_type": "reviewer"})
     assert not allowed("Skill", {"skill": "some-other-skill"})
+
+
+# --- Delta 1: a real .env can't be reached through a search -------------------------
+
+
+def _repo_with_env(tmp_path):
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "main.py").write_text("print('hi')\n")
+    (tmp_path / "app" / ".env").write_text("API_KEY=real-value\n")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "notes.md").write_text("API_KEY goes in .env\n")
+    (tmp_path / "samples").mkdir()
+    (tmp_path / "samples" / ".env.example").write_text("API_KEY=placeholder\n")
+    return tmp_path
+
+
+def test_grep_cannot_search_a_folder_holding_a_real_env(tmp_path):
+    root = _repo_with_env(tmp_path)
+    ok, reason = guard.evaluate("Grep", {"pattern": "API_KEY"}, root)
+    assert not ok and ".env" in reason and "app/.env" in reason
+    assert not guard.evaluate("Grep", {"pattern": "API_KEY", "path": "app"}, root)[0]
+    assert not guard.evaluate("Grep", {"pattern": "API_KEY", "path": str(root / "app")}, root)[0]
+    assert not guard.evaluate("Grep", {"pattern": "API_KEY", "path": "app/.env"}, root)[0]
+    # A glob that could still match the .env file is no protection.
+    assert not guard.evaluate("Grep", {"pattern": "API_KEY", "glob": "*"}, root)[0]
+    assert not guard.evaluate("Grep", {"pattern": "API_KEY", "glob": ".env*"}, root)[0]
+
+
+def test_grep_still_works_where_no_real_env_can_be_read(tmp_path):
+    root = _repo_with_env(tmp_path)
+    assert guard.evaluate("Grep", {"pattern": "API_KEY", "path": "docs"}, root)[0]
+    assert guard.evaluate("Grep", {"pattern": "API_KEY", "path": "samples"}, root)[0]  # .env.example only
+    assert guard.evaluate("Grep", {"pattern": "API_KEY", "glob": "*.py"}, root)[0]
+    assert guard.evaluate("Grep", {"pattern": "API_KEY", "type": "py"}, root)[0]
+    assert not guard.evaluate("Grep", {"pattern": "API_KEY", "type": "some-unknown-type"}, root)[0]
+    # Listing file names is fine: Glob never returns contents.
+    assert guard.evaluate("Glob", {"pattern": "**/*"}, root)[0]
+
+
+def test_only_the_git_folder_is_skipped(tmp_path):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / ".env").write_text("x\n")  # the search tool never looks inside .git
+    assert guard.evaluate("Grep", {"pattern": "x"}, tmp_path)[0]
+    (tmp_path / "node_modules" / "pkg").mkdir(parents=True)
+    (tmp_path / "node_modules" / "pkg" / ".env").write_text("x\n")  # no loophole for dependency folders
+    assert not guard.evaluate("Grep", {"pattern": "x"}, tmp_path)[0]
