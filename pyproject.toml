@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claude-repo-native-agent-lab"
+version = "0.1.0"
+description = "One primary Claude agent + repo-local skills + deterministic Python tools: Repository Readiness Report demo."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    # Used only by `python agent.py agent`; scan and test never import it.
+    "claude-agent-sdk>=0.2.170",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["tools"]
+py-modules = ["agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

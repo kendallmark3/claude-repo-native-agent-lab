@@ -1,0 +1,3 @@
+# Demo project runtime dependencies (standard library only today).
+# Pinned example so the dependency_manifest check has something real to find.
+requests==2.32.3
