@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin Development Guide</title>
+<meta name="description" content="An evidence-driven workflow for building skills, hooks, agents and tools for Intent-Driven Engineering plugin libraries, with the Claude Repo-Native Agent Lab as the reference implementation.">
+<style>
+:root{
+  --bg:#ffffff; --surface:#f7f8fa; --surface-2:#eef0f3; --ink:#1d1d1f; --ink-2:#3a3a3c;
+  --muted:#6e6e73; --line:#e3e5e8; --accent:#0a66c2; --accent-soft:#e8f1fb;
+  --ok:#1f7a45; --ok-soft:#e8f5ee; --warn:#8a5a00; --warn-soft:#fbf3e2;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111113; --surface:#1a1a1d; --surface-2:#232327; --ink:#f2f2f4; --ink-2:#d0d0d5;
+    --muted:#9a9aa2; --line:#2e2e33; --accent:#5aa7ff; --accent-soft:#16263a;
+    --ok:#5fcf8e; --ok-soft:#14281d; --warn:#e6b24e; --warn-soft:#2b2210;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111113; --surface:#1a1a1d; --surface-2:#232327; --ink:#f2f2f4; --ink-2:#d0d0d5;
+  --muted:#9a9aa2; --line:#2e2e33; --accent:#5aa7ff; --accent-soft:#16263a;
+  --ok:#5fcf8e; --ok-soft:#14281d; --warn:#e6b24e; --warn-soft:#2b2210;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+header.top{border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(180%) blur(12px);z-index:5}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:16px}
+.brand{font-weight:600;letter-spacing:-.01em;font-size:15px}
+.brand span{color:var(--muted);font-weight:500}
+nav.toc{display:flex;gap:18px;font-size:13px;overflow-x:auto;scrollbar-width:none}
+nav.toc a{color:var(--muted);text-decoration:none;white-space:nowrap}
+nav.toc a:hover{color:var(--ink)}
+.hero{padding:88px 0 56px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.06;letter-spacing:-.025em;margin:0 0 20px;font-weight:700}
+.lead{font-size:clamp(18px,2.2vw,21px);color:var(--ink-2);max-width:760px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--ink-2);background:var(--surface)}
+section{padding:64px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3.4vw,34px);letter-spacing:-.02em;line-height:1.15;margin:0 0 12px;font-weight:700}
+h3{font-size:18px;margin:0 0 8px;letter-spacing:-.01em}
+.sub{color:var(--muted);max-width:760px;margin:0 0 32px;font-size:17px}
+p{margin:0 0 14px}
+code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:.1em .4em;border-radius:6px}
+pre{font-family:var(--mono);font-size:13.5px;line-height:1.55;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 22px;overflow-x:auto;margin:0;color:var(--ink-2)}
+pre code{background:none;padding:0;font-size:inherit}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px}
+.card p{color:var(--ink-2);font-size:15px;margin:0}
+.card .k{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.card .ref{margin-top:12px;font-size:13px;color:var(--muted)}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px 12px;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.d-box{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.d-human{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.d-opt{fill:var(--bg);stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4}
+.d-ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.5}
+.d-t{fill:var(--ink);font:600 14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Inter,sans-serif}
+.d-s{fill:var(--muted);font:12px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Inter,sans-serif}
+.d-l{stroke:var(--muted);stroke-width:1.5;fill:none}
+.d-loop{stroke:var(--accent);stroke-width:1.5;fill:none;stroke-dasharray:4 4}
+.d-ah{fill:var(--muted)}
+.d-ahl{fill:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+.tbl{border:1px solid var(--line);border-radius:16px;overflow-x:auto}
+th,td{text-align:left;padding:14px 18px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px}
+.pill.yes{background:var(--ok-soft);color:var(--ok)}
+.pill.when{background:var(--warn-soft);color:var(--warn)}
+.steps{counter-reset:s;display:grid;gap:12px}
+.step{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.step::before{counter-increment:s;content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--ink-2)}
+.step h3{font-size:16px;margin:2px 0 4px}
+.step p{color:var(--ink-2);font-size:15px;margin:0}
+.layers{display:grid;gap:12px}
+.layer{display:grid;grid-template-columns:220px 1fr;gap:20px;padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.layer .name{font-weight:700}
+.layer .name small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:2px}
+.layer p{margin:0;color:var(--ink-2);font-size:15px}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 12px 12px 0;padding:16px 20px;color:var(--ink-2);font-size:15px;margin-top:24px}
+.callout b{color:var(--ink)}
+.rec{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:36px 32px}
+.rec .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0 8px}
+.rec .flow span{font-size:14px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.rec .flow i{color:var(--muted);font-style:normal}
+.no{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.no span{font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:5px 12px}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--muted);font-size:13px}
+@media (max-width:820px){
+  .g2,.g3{grid-template-columns:1fr}
+  .layer{grid-template-columns:1fr;gap:6px}
+  nav.toc{display:none}
+  .hero{padding:56px 0 40px}
+  section{padding:48px 0}
+  .rec{padding:26px 20px}
+  .wrap{padding:0 16px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">Claude Repo-Native Agent Lab <span>· Architecture guide</span></div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#lifecycle">Lifecycle</a>
+      <a href="#structure">Structure</a>
+      <a href="#contracts">Contracts</a>
+      <a href="#example">Example</a>
+      <a href="#libraries">Libraries</a>
+      <a href="#intent">Intent</a>
+      <a href="#recommendation">Recommendation</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap hero">
+  <p class="eyebrow">Intent-Driven Engineering · Plugin libraries</p>
+  <h1>Building plugin capabilities,<br>one evidence loop at a time</h1>
+  <p class="lead">This guide is not a list of skills, hooks and agents. It is a repeatable workflow for developing, validating and maintaining them. This repository is the reference implementation: one primary agent, project skills, deterministic Python tools, and evidence that a person accepts or sends back.</p>
+  <div class="chips">
+    <span class="chip">One primary agent by default</span>
+    <span class="chip">Standardize the workflow, not the implementation</span>
+    <span class="chip">Evidence before acceptance</span>
+    <span class="chip">No new orchestration layer</span>
+  </div>
+</div>
+
+<section id="lifecycle">
+  <div class="wrap">
+    <p class="eyebrow">1 · The workflow</p>
+    <h2>From a human requirement to an accepted capability</h2>
+    <p class="sub">Every new skill, hook, agent or tool follows the same loop. The reviewer is optional and appears only when a requirement justifies it. A change request becomes an Intent Delta and starts the next iteration.</p>
+    <div class="diagram" role="img" aria-label="Lifecycle: human requirement, intent definition, primary Claude agent, which uses skills and deterministic tools, then execution, evidence and report, validation, an optional reviewer, and human acceptance. Accept completes the work; change produces an Intent Delta that loops back to the intent for the next iteration.">
+      <svg viewBox="0 0 760 860" width="760" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" class="d-ah"/></marker>
+          <marker id="al" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" class="d-ahl"/></marker>
+        </defs>
+        <!-- 1 human requirement -->
+        <rect x="250" y="16" width="260" height="56" rx="12" class="d-human"/>
+        <text x="380" y="42" text-anchor="middle" class="d-t">Human requirement</text>
+        <text x="380" y="60" text-anchor="middle" class="d-s">what capability should exist</text>
+        <path d="M380 72 V100" class="d-l" marker-end="url(#a)"/>
+        <!-- 2 intent -->
+        <rect x="250" y="102" width="260" height="56" rx="12" class="d-box"/>
+        <text x="380" y="128" text-anchor="middle" class="d-t">Intent definition</text>
+        <text x="380" y="146" text-anchor="middle" class="d-s">intent/current-feature.md</text>
+        <path d="M380 158 V186" class="d-l" marker-end="url(#a)"/>
+        <!-- 3 primary agent -->
+        <rect x="250" y="188" width="260" height="56" rx="12" class="d-box"/>
+        <text x="380" y="214" text-anchor="middle" class="d-t">Primary Claude agent</text>
+        <text x="380" y="232" text-anchor="middle" class="d-s">reasoning, interpretation</text>
+        <path d="M330 244 L230 290" class="d-l" marker-end="url(#a)"/>
+        <path d="M430 244 L530 290" class="d-l" marker-end="url(#a)"/>
+        <!-- 4 skills / tools -->
+        <rect x="100" y="292" width="240" height="56" rx="12" class="d-box"/>
+        <text x="220" y="318" text-anchor="middle" class="d-t">Skills</text>
+        <text x="220" y="336" text-anchor="middle" class="d-s">procedures · .claude/skills/</text>
+        <rect x="420" y="292" width="240" height="56" rx="12" class="d-box"/>
+        <text x="540" y="318" text-anchor="middle" class="d-t">Deterministic tools</text>
+        <text x="540" y="336" text-anchor="middle" class="d-s">checks, redaction · tools/*.py</text>
+        <path d="M230 348 L330 394" class="d-l" marker-end="url(#a)"/>
+        <path d="M530 348 L430 394" class="d-l" marker-end="url(#a)"/>
+        <!-- 5 execution -->
+        <rect x="250" y="396" width="260" height="48" rx="12" class="d-box"/>
+        <text x="380" y="425" text-anchor="middle" class="d-t">Execution</text>
+        <path d="M380 444 V470" class="d-l" marker-end="url(#a)"/>
+        <!-- 6 evidence -->
+        <rect x="250" y="472" width="260" height="56" rx="12" class="d-box"/>
+        <text x="380" y="498" text-anchor="middle" class="d-t">Evidence + report</text>
+        <text x="380" y="516" text-anchor="middle" class="d-s">output/evidence.json · report.md</text>
+        <path d="M380 528 V554" class="d-l" marker-end="url(#a)"/>
+        <!-- 7 validation -->
+        <rect x="250" y="556" width="260" height="48" rx="12" class="d-box"/>
+        <text x="380" y="585" text-anchor="middle" class="d-t">Validation</text>
+        <path d="M380 604 V630" class="d-l" marker-end="url(#a)"/>
+        <!-- 8 optional reviewer -->
+        <rect x="250" y="632" width="260" height="48" rx="12" class="d-opt"/>
+        <text x="380" y="661" text-anchor="middle" class="d-t">Optional reviewer</text>
+        <path d="M380 680 V706" class="d-l" marker-end="url(#a)"/>
+        <!-- 9 human acceptance -->
+        <rect x="250" y="708" width="260" height="48" rx="12" class="d-human"/>
+        <text x="380" y="737" text-anchor="middle" class="d-t">Human acceptance</text>
+        <path d="M320 756 L230 790" class="d-l" marker-end="url(#a)"/>
+        <path d="M440 756 L530 790" class="d-l" marker-end="url(#a)"/>
+        <!-- accept / change -->
+        <rect x="120" y="792" width="200" height="48" rx="12" class="d-ok"/>
+        <text x="220" y="821" text-anchor="middle" class="d-t">Accept → complete</text>
+        <rect x="440" y="792" width="200" height="48" rx="12" class="d-box"/>
+        <text x="540" y="821" text-anchor="middle" class="d-t">Change → Intent Delta</text>
+        <!-- loop back to intent -->
+        <path d="M640 816 H720 V130 H514" class="d-loop" marker-end="url(#al)"/>
+        <text x="728" y="470" class="d-s" transform="rotate(90 728 470)" text-anchor="middle">next iteration</text>
+      </svg>
+    </div>
+    <div class="callout"><b>One primary agent remains the default.</b> A reviewer, a researcher or extra agents are added only when the requirement justifies them, never because the structure has a slot for them.</div>
+  </div>
+</section>
+
+<section id="structure">
+  <div class="wrap">
+    <p class="eyebrow">2 · Reference structure</p>
+    <h2>Standardize the workflow, not the implementation</h2>
+    <p class="sub">A common layout each plugin can use, shown with this repository's real files. It is a reference, not a requirement: a documentation skill probably needs no reviewer, no Python tools and no execution engine of its own.</p>
+    <div class="grid g2">
+<pre><code>plugin-name/
+├── CLAUDE.md               <span style="color:var(--muted)"># rules for the agent</span>
+├── README.md
+├── intent/
+│   └── current-feature.md  <span style="color:var(--muted)"># intent + deltas</span>
+├── templates/
+│   └── delta-template.md
+├── .claude/
+│   ├── settings.json       <span style="color:var(--muted)"># allow / deny</span>
+│   ├── skills/
+│   │   ├── implementation/SKILL.md
+│   │   └── validation/SKILL.md
+│   └── agents/
+│       └── reviewer.md     <span style="color:var(--muted)"># optional</span>
+├── tools/                  <span style="color:var(--muted)"># deterministic</span>
+│   ├── readiness.py
+│   ├── redact.py
+│   └── guard.py
+├── tests/
+└── output/
+    ├── evidence.json       <span style="color:var(--muted)"># deterministic</span>
+    ├── report.md
+    └── agent-run.json      <span style="color:var(--muted)"># agent activity</span></code></pre>
+      <div class="grid">
+        <div class="card"><div class="k">Owns intent</div><h3>The human</h3><p>Defines what success means and approves anything that needs more permission.</p></div>
+        <div class="card"><div class="k">Owns reasoning</div><h3>The primary agent</h3><p>Interprets findings and proposes actions. It never certifies its own claims without evidence in front of it.</p></div>
+        <div class="card"><div class="k">Owns execution</div><h3>Python tools</h3><p>Scans, redaction and tool-use policy. Same input, same output, no model needed.</p><div class="ref">Proven here: two scans give byte-identical <code>evidence.json</code>.</div></div>
+        <div class="card"><div class="k">Owns procedure</div><h3>Skills</h3><p>Describe how a task is done. They ask for good behaviour; the tools enforce it.</p></div>
+      </div>
+    </div>
+    <div class="callout"><b>Keep two kinds of evidence apart.</b> <code>evidence.json</code> holds deterministic findings and must stay reproducible. <code>agent-run.json</code> records what the model actually did: skills invoked, tool calls, blocked calls, turns. Mixing them would make the reproducible record unreproducible.</div>
+  </div>
+</section>
+
+<section id="contracts">
+  <div class="wrap">
+    <p class="eyebrow">3 · Five contracts</p>
+    <h2>What every plugin agrees to</h2>
+    <p class="sub">The specific tools, languages and agent definitions can vary. These contracts don't, which gives consistency without forcing every plugin into the same architecture.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Contract</th><th>Purpose</th><th>How this repo meets it</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td>Intent</td><td>Outcome, inputs, outputs, success criteria</td><td><code>intent/current-feature.md</code>, condensed from the verbatim original brief</td><td><span class="pill yes">Yes</span></td></tr>
+          <tr><td>Execution</td><td>Who runs what, with which permissions</td><td>Tool list, disallowed tools and <code>max_turns</code> in <code>agent.py</code>; <code>tools/guard.py</code> checks every tool call before it runs</td><td><span class="pill yes">Yes</span></td></tr>
+          <tr><td>Evidence</td><td>Observable proof of success</td><td><code>output/evidence.json</code> (schema 1.0) and <code>report.md</code>; <code>agent-run.json</code> for the agent</td><td><span class="pill yes">Yes</span></td></tr>
+          <tr><td>Validation</td><td>Acceptance checks and stop conditions</td><td>The <code>validation</code> skill, the test suite, and the stop conditions in <code>CLAUDE.md</code></td><td><span class="pill yes">Yes</span></td></tr>
+          <tr><td>Delta</td><td>Changes discovered during execution</td><td><code>templates/delta-template.md</code>; Delta 1 appended to the intent</td><td><span class="pill when">When iterating</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout"><b>Enforce in code what must never happen.</b> A skill or <code>CLAUDE.md</code> can describe a boundary. Only a deterministic check, like the guard's PreToolUse hook, guarantees it. Even then the guard governs Claude's tools, not the operating system: untrusted code still belongs in a container.</div>
+  </div>
+</section>
+
+<section id="example">
+  <div class="wrap">
+    <p class="eyebrow">4 · Worked example</p>
+    <h2>A new capability: test-coverage recommendations</h2>
+    <p class="sub">The requirement: <i>"Create a skill that analyzes an existing repository and recommends improvements to its test coverage."</i> Here is how it moves through the workflow.</p>
+    <div class="steps">
+      <div class="step"><div><h3>Intent</h3><p>Define what the analysis must accomplish and what evidence would prove it worked.</p></div></div>
+      <div class="step"><div><h3>Inputs</h3><p>Repository location, supported languages, the existing test configuration.</p></div></div>
+      <div class="step"><div><h3>Execution</h3><p>The primary agent invokes the analysis skill and approved deterministic tools: the project's own coverage runner, never a new one.</p></div></div>
+      <div class="step"><div><h3>Evidence</h3><p>Real coverage measurements where available, the untested areas, and a clear line between measurements and AI recommendations.</p></div></div>
+      <div class="step"><div><h3>Validation</h3><p>Tools ran successfully, every finding has supporting evidence, and the skill did not modify the repository.</p></div></div>
+      <div class="step"><div><h3>Review</h3><p>A specialist reviewer runs only when someone asks for one.</p></div></div>
+      <div class="step"><div><h3>Delta</h3><p>What should change next iteration goes into an Intent Delta, not a rewrite.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="libraries">
+  <div class="wrap">
+    <p class="eyebrow">5 · Applying it to the libraries</p>
+    <h2>Three concerns, kept separate</h2>
+    <p class="sub">No duplicated responsibilities across libraries, and no new orchestration layer. Claude Code already provides the agent runtime, skill discovery and delegation. The plugins use those instead of recreating them.</p>
+    <div class="layers">
+      <div class="layer"><div class="name">Intent-Drive Starter<small>the development workflow</small></div><p>Owns the intent format, progressive refinement, evidence expectations and validation principles.</p></div>
+      <div class="layer"><div class="name">Storm Chasers plugin<small>reusable capabilities</small></div><p>Skills, agents, hooks and tools that do specific tasks inside that workflow.</p></div>
+      <div class="layer"><div class="name">Shared services<small>only where needed</small></div><p>Common deterministic validators, permission controls and evidence conventions.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="intent">
+  <div class="wrap">
+    <p class="eyebrow">6 · Progressive Intent</p>
+    <h2>Start small. The agent decides the how.</h2>
+    <p class="sub">INTENT-001 for this lab was a full specification, right for a reference implementation. New plugin features don't need that much. The human starts with six headings, and changes arrive as Intent Deltas.</p>
+    <div class="grid g2">
+<pre><code># Intent
+## Outcome
+What useful capability should exist?
+## Inputs / Context
+What must the agent know?
+## Outputs
+What should be produced?
+## Success Criteria
+What observable evidence proves success?
+## Constraints
+What must not happen?
+## Stop Conditions
+When must execution stop?</code></pre>
+<pre><code># Intent Delta
+## Observation
+What the human saw in the running result.
+## Keep
+What should remain.
+## Change
+What should become different.
+## New Boundary
+Any newly discovered constraint.
+## Evidence
+How we'll know this iteration worked.</code></pre>
+    </div>
+    <div class="callout"><b>The human owns outcomes; the agent owns implementation within the boundaries.</b> The intent stays readable instead of growing into a giant technical specification.</div>
+  </div>
+</section>
+
+<section id="recommendation">
+  <div class="wrap">
+    <div class="rec">
+      <p class="eyebrow">Recommendation</p>
+      <h2>A reference implementation, not a mandatory architecture</h2>
+      <p style="color:var(--ink-2);max-width:760px">Use this lab as the example of how plugin capabilities are built. Then add one capability to Intent-Drive Starter, <code>plugin-feature-workflow</code>, that guides developers through the loop:</p>
+      <div class="flow"><span>Define intent</span><i>→</i><span>Implement capability</span><i>→</i><span>Execute</span><i>→</i><span>Collect evidence</span><i>→</i><span>Validate</span><i>→</i><span>Refine</span></div>
+      <p style="color:var(--ink-2);max-width:760px;margin-top:16px">The same workflow builds the plugins themselves and the applications that use them.</p>
+      <div class="no"><span>No new platform</span><span>No mandatory multi-agent hierarchy</span><span>No orchestration engine</span></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">Claude Repo-Native Agent Lab · Intent-Driven Engineering · LearnTeachMaster.org. The live end-to-end agent run (skills seen in <code>agent-run.json</code>) is the next proof point for this reference.</div>
+</footer>
+</body>
+</html>
